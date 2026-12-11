@@ -21,6 +21,7 @@ import { HealthModule } from './health/health.module';
 import { ObserveModule } from './observe';
 import { ResourcesModule } from './resources/resources.module';
 import { TreatmentsModule } from './treatments/treatments.module';
+import { TrackModule } from './track/track.module';
 
 @Module({
   imports: [
@@ -67,6 +68,7 @@ import { TreatmentsModule } from './treatments/treatments.module';
     EducationModule,
     TreatmentsModule,
     ResourcesModule,
+    TrackModule,
   ],
   controllers: [AppController],
   providers: [

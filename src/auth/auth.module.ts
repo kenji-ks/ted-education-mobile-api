@@ -50,5 +50,6 @@ import { GoogleActionChallengeService } from './google/google-action-challenge.s
   ],
   controllers: [AvatarController, AuthController, MfaController, AuthSessionController, EmailChangeController, ConnectedAccountsController, AccountDataController],
   providers: [SecurityLifecycleService, AccountDataService, AvatarService, AuthService, GoogleAuthService, PasswordResetService, EmailVerificationService, AuthSessionService, MfaService, JwtAuthGuard, EmailChangeService, ConnectedAccountsService, GoogleActionChallengeService, SecurityNotificationService, SecurityActivityService],
+  exports: [JwtAuthGuard],
 })
 export class AuthModule {}

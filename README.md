@@ -25,6 +25,34 @@
 
 [Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
+## Local API setup
+
+The API requires PostgreSQL, a JWT signing secret, and Observe credentials.
+
+1. Copy `.env.example` to `.env.local`.
+2. Set `DATABASE_URL` to your PostgreSQL database and replace the sample
+   `JWT_SECRET` and `MFA_ENCRYPTION_KEY` with generated secrets. Fill in
+   `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET`; both are required at startup.
+3. Apply the database migrations:
+
+   ```bash
+   npx prisma migrate deploy
+   ```
+
+4. Start the API:
+
+   ```bash
+   npm run start:dev
+   ```
+
+The API listens on port 3000 by default. Check `http://localhost:3000/api/v1/health`
+and open Swagger at `http://localhost:3000/api/docs`.
+
+For a physical Android device on the same Wi-Fi network, set
+`EXPO_PUBLIC_API_URL` in the UI repo's ignored `.env.local` to
+`http://<computer-LAN-IP>:3000/api/v1`. Allow port 3000 through the computer's
+firewall if the device cannot connect.
+
 ## Project setup
 
 ```bash
