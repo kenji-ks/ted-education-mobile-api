@@ -1,4 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAssessmentResultDto } from './dto/create-assessment-result.dto';
 
@@ -39,9 +42,45 @@ export class TrackService {
     });
   }
 
-  async clearResults(userId: string) {
+  async getResult(userId: string, id: string) {
+    const result =
+      await this.prisma.assessmentResult.findFirst({
+      where: { id, userId },
+      select: {
+        id: true,
+        type: true,
+        score: true,
+        answers: true,
+        date: true,
+      },
+    });
+
+    if (!result) {
+      throw new NotFoundException(
+        'Assessment result not found.',
+      );
+    }
+
+    return result;
+  }
+
+  async deleteResult(userId: string, id: string) {
     const deleted = await this.prisma.assessmentResult.deleteMany({
-      where: { userId },
+      where: { id, userId },
+    });
+
+    return { deletedCount: deleted.count };
+  }
+
+  async clearResults(
+    userId: string,
+    type?: 'cas' | 'symptom',
+  ) {
+    const deleted = await this.prisma.assessmentResult.deleteMany({
+      where: {
+        userId,
+        ...(type ? { type } : {}),
+      },
     });
 
     return { deletedCount: deleted.count };

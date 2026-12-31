@@ -1,10 +1,14 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
   Get,
   HttpCode,
+  Param,
+  ParseUUIDPipe,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -13,6 +17,7 @@ import {
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -61,12 +66,47 @@ export class TrackController {
     return this.trackService.listResults(request.user.id);
   }
 
+  @Get(':id')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Get an assessment result',
+    description:
+      'Return one assessment result belonging to the signed-in account.',
+  })
+  @ApiOkResponse({ description: 'Assessment result.' })
+  get(
+    @Req() request: AuthenticatedRequest,
+    @Param('id', new ParseUUIDPipe({ version: 'all' })) id: string,
+  ) {
+    return this.trackService.getResult(request.user.id, id);
+  }
+
+  @Delete(':id')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Delete an assessment result',
+    description:
+      'Delete one assessment result belonging to the signed-in account only.',
+  })
+  @ApiOkResponse({ description: 'Assessment result deleted.' })
+  remove(
+    @Req() request: AuthenticatedRequest,
+    @Param('id', new ParseUUIDPipe({ version: 'all' })) id: string,
+  ) {
+    return this.trackService.deleteResult(request.user.id, id);
+  }
+
   @Delete()
   @HttpCode(200)
   @ApiOperation({
     summary: 'Clear assessment results',
     description:
-      'Delete assessment results belonging to the signed-in account only.',
+      'Delete assessment results belonging to the signed-in account only. Optionally filter by assessment type.',
+  })
+  @ApiQuery({
+    name: 'type',
+    required: false,
+    enum: ['cas', 'symptom'],
   })
   @ApiOkResponse({
     description: 'Assessment history cleared.',
@@ -75,7 +115,23 @@ export class TrackController {
       properties: { deletedCount: { type: 'integer' } },
     },
   })
-  clear(@Req() request: AuthenticatedRequest) {
-    return this.trackService.clearResults(request.user.id);
+  clear(
+    @Req() request: AuthenticatedRequest,
+    @Query('type') type?: string,
+  ) {
+    if (
+      type !== undefined &&
+      type !== 'cas' &&
+      type !== 'symptom'
+    ) {
+      throw new BadRequestException(
+        'Assessment type must be cas or symptom.',
+      );
+    }
+
+    return this.trackService.clearResults(
+      request.user.id,
+      type,
+    );
   }
 }

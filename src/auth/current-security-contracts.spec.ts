@@ -45,6 +45,9 @@ async function accountHarness() {
     securityEvent: {
       findMany: vi.fn().mockResolvedValue(Array.from({length:1001}, () => ({ type: 'SESSION_CREATED', createdAt: now })))
     },
+    assessmentResult: {
+      findMany: vi.fn().mockResolvedValue([])
+    },
     avatarCleanupJob: {
       upsert: vi.fn().mockResolvedValue({})
     }
@@ -74,13 +77,14 @@ describe('Account export v2 and deletion safety', () => {
     const h = await accountHarness();
     const result = await h.service.exportAccount(REQ, { currentPassword: PASSWORD });
 
-    expect(result.formatVersion).toBe(2);
+    expect(result.formatVersion).toBe(3);
     expect(result.account.id).toBe(UID);
     expect(result.security.sessions).toHaveLength(200);
     expect(result.security.recentEvents).toHaveLength(1000);
     expect(result.completeness).toEqual({
       sessionsTruncated: true,
       eventsTruncated: true,
+      assessmentResultsTruncated: false,
       medicalRecordsIncluded: false,
       avatarFileIncluded: false
     });
@@ -88,7 +92,8 @@ describe('Account export v2 and deletion safety', () => {
     expect(result.limits).toEqual({
       maximumSessions: 200,
       maximumSecurityEvents: 1000,
-      securityEventWindowDays: 90
+      securityEventWindowDays: 90,
+      maximumAssessmentResults: 10000
     });
 
     expect(h.prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: 'RepeatableRead' });
@@ -877,7 +882,7 @@ describe('Additional account export and deletion boundaries', () => {
     const data = await h.service.exportGoogleAccount(REQ, proof);
 
     expect(data).toMatchObject({
-      formatVersion: 2,
+      formatVersion: 3,
       account: { id: UID }
     });
 

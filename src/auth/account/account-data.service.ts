@@ -350,6 +350,23 @@ export class AccountDataService {
         },
       });
 
+    const assessmentResults =
+      await tx.assessmentResult.findMany({
+        where: { userId },
+        orderBy: [
+          { date: 'asc' },
+          { id: 'asc' },
+        ],
+        take: 10001,
+        select: {
+          id: true,
+          type: true,
+          score: true,
+          answers: true,
+          date: true,
+        },
+      });
+
     const {
       socialAccounts,
       mfaSetting,
@@ -357,7 +374,7 @@ export class AccountDataService {
     } = user;
 
     return {
-      formatVersion: 2,
+      formatVersion: 3,
 
       exportedAt: now.toISOString(),
 
@@ -367,11 +384,15 @@ export class AccountDataService {
         maximumSessions: 200,
         maximumSecurityEvents: 1000,
         securityEventWindowDays: 90,
+        maximumAssessmentResults: 10000,
       },
 
       account: profile,
 
       connectedAccounts: socialAccounts,
+
+      assessmentResults:
+        assessmentResults.slice(0, 10000),
 
       security: {
         mfaEnabled: Boolean(
@@ -392,6 +413,9 @@ export class AccountDataService {
 
         eventsTruncated:
           events.length > 1000,
+
+        assessmentResultsTruncated:
+          assessmentResults.length > 10000,
 
         medicalRecordsIncluded: false,
 

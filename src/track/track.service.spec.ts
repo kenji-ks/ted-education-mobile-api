@@ -9,6 +9,7 @@ describe('TrackService', () => {
     assessmentResult: {
       create: vi.fn(),
       findMany: vi.fn(),
+      findFirst: vi.fn(),
       deleteMany: vi.fn(),
     },
   };
@@ -73,6 +74,54 @@ describe('TrackService', () => {
     });
   });
 
+  it('gets only the requested account result', async () => {
+    prisma.assessmentResult.findFirst.mockResolvedValue({
+      id: 'result-id',
+    });
+
+    await service.getResult(userId, 'result-id');
+
+    expect(prisma.assessmentResult.findFirst).toHaveBeenCalledWith({
+      where: { id: 'result-id', userId },
+      select: {
+        id: true,
+        type: true,
+        score: true,
+        answers: true,
+        date: true,
+      },
+    });
+  });
+
+  it('does not expose results owned by another account', async () => {
+    prisma.assessmentResult.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.getResult(userId, 'foreign-result-id'),
+    ).rejects.toThrow('Assessment result not found.');
+    expect(prisma.assessmentResult.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          id: 'foreign-result-id',
+          userId,
+        },
+      }),
+    );
+  });
+
+  it('deletes only the requested account result', async () => {
+    prisma.assessmentResult.deleteMany.mockResolvedValue({
+      count: 1,
+    });
+
+    await expect(
+      service.deleteResult(userId, 'result-id'),
+    ).resolves.toEqual({ deletedCount: 1 });
+    expect(prisma.assessmentResult.deleteMany).toHaveBeenCalledWith({
+      where: { id: 'result-id', userId },
+    });
+  });
+
   it('clears only the account results', async () => {
     prisma.assessmentResult.deleteMany.mockResolvedValue({ count: 2 });
 
@@ -81,6 +130,18 @@ describe('TrackService', () => {
     });
     expect(prisma.assessmentResult.deleteMany).toHaveBeenCalledWith({
       where: { userId },
+    });
+  });
+
+  it('clears only the selected account assessment type', async () => {
+    prisma.assessmentResult.deleteMany.mockResolvedValue({
+      count: 2,
+    });
+
+    await service.clearResults(userId, 'cas');
+
+    expect(prisma.assessmentResult.deleteMany).toHaveBeenCalledWith({
+      where: { userId, type: 'cas' },
     });
   });
 });
